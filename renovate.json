@@ -3,5 +3,6 @@
   "extends": [
     "local>1024pix/renovate-config:default",
     "local>1024pix/renovate-config:js-app"
-  ]
+  ],
+  "includeForks": true
 }
