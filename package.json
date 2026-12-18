@@ -19,24 +19,24 @@
     "update-geoip-lite-db": "node scripts/geoip-lite-update-db.js license_key=$MAX_MIND_API_KEY"
   },
   "devDependencies": {
-    "@babel/register": "^7.5.5",
+    "@babel/register": "7.7.4",
     "mocha": "^5.2.0",
     "prettier": "^2.8.8",
-    "request": "^2.87.0",
-    "request-promise-native": "^1.0.5"
+    "request": "2.88.0",
+    "request-promise-native": "1.0.8"
   },
   "dependencies": {
-    "@babel/core": "^7.5.5",
-    "@babel/preset-env": "^7.5.5",
-    "bunyan": "^1.8.12",
-    "core-js": "^3.2.1",
-    "cors": "^2.8.5",
-    "express": "^4.17.1",
-    "geoip-lite": "^1.4.7",
-    "gulp": "^4.0.0",
-    "gulp-babel": "^8.0.0",
-    "gulp-plumber": "^1.2.1",
-    "pm2": "^5.3.0"
+    "@babel/core": "7.7.4",
+    "@babel/preset-env": "7.7.4",
+    "bunyan": "1.8.12",
+    "core-js": "3.4.7",
+    "cors": "2.8.5",
+    "express": "4.17.1",
+    "geoip-lite": "1.4.7",
+    "gulp": "4.0.2",
+    "gulp-babel": "8.0.0",
+    "gulp-plumber": "1.2.1",
+    "pm2": "5.3.0"
   },
   "license": "MIT"
 }
