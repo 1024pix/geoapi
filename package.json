@@ -1,6 +1,6 @@
 {
   "name": "@risk3sixty/geoapi",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "author": "Lance Whatley <lance.whatley@risk3sixty.com>",
   "description": "Lightweight API service to get geolocation data from IP addresses.",
   "engines": {
