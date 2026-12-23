@@ -1,0 +1,16 @@
+{
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules/**"],
+  "compilerOptions": {
+    "types": ["node", "mocha"],
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}

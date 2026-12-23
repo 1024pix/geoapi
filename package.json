@@ -1,49 +1,47 @@
 {
-  "name": "@risk3sixty/geoapi",
+  "name": "pix-geoapi",
   "version": "1.0.0",
+  "private": true,
+  "description": "Tiny API service that returns the country of the caller, from their IP address.",
   "author": "Lance Whatley <lance.whatley@risk3sixty.com>",
-  "description": "Lightweight API service to get geolocation data from IP addresses.",
+  "contributors": [
+    "GIP Pix"
+  ],
+  "license": "MIT",
+  "type": "module",
   "engines": {
-    "node": ">=16.15 <18",
-    "npm": ">=8.13.2 <9"
+    "node": "^26"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/1024pix/geoapi"
   },
   "scripts": {
-    "build": "gulp build",
-    "postinstall": "npm run update-geoip-lite-db && rm node_modules/geoip-lite/data/geoip-city* && npm run build",
-    "start": "pm2-runtime start ecosystem.config.js",
-    "test": "mocha --exit --require @babel/register --recursive './src/**/*.spec.js'",
-    "update-geoip-lite-db": "node scripts/geoip-lite-update-db.js license_key=$MAX_MIND_API_KEY"
-  },
-  "devDependencies": {
-    "@babel/register": "7.29.17",
-    "mocha": "5.2.0",
-    "prettier": "2.8.8",
-    "request": "2.88.2",
-    "request-promise-native": "1.0.9"
+    "build": "node --env-file-if-exists=.env scripts/download-database.ts",
+    "lint": "eslint . && prettier --check . && tsc",
+    "lint:fix": "eslint . --fix && prettier --write .",
+    "start": "node --env-file-if-exists=.env index.ts",
+    "test": "mocha"
   },
   "dependencies": {
-    "@babel/core": "7.29.20",
-    "@babel/preset-env": "7.29.20",
-    "async": "2.6.4",
-    "bunyan": "1.8.12",
-    "chalk": "4.1.2",
-    "core-js": "3.4.7",
-    "cors": "2.8.5",
-    "express": "4.17.1",
-    "geoip-lite": "1.4.7",
-    "gulp": "4.0.2",
-    "gulp-babel": "8.0.0",
-    "gulp-plumber": "1.2.1",
-    "iconv-lite": "0.4.24",
-    "ip-address": "5.9.4",
-    "lazy": "1.0.11",
-    "pm2": "5.3.0",
-    "rimraf": "2.7.1",
-    "yauzl": "2.10.0"
+    "maxmind": "5.1.1",
+    "pino": "10.4.0"
   },
-  "license": "MIT"
+  "devDependencies": {
+    "@1024pix/eslint-plugin": "3.1.3",
+    "@types/chai": "5.2.3",
+    "@types/mocha": "10.0.10",
+    "@types/node": "26.6.12",
+    "@types/sinon": "22.0.2",
+    "chai": "6.3.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-chai-expect": "4.1.1",
+    "eslint-plugin-mocha": "12.0.2",
+    "eslint-plugin-n": "18.6.0",
+    "mocha": "12.0.3",
+    "prettier": "3.10.3",
+    "sinon": "22.1.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.76.0"
+  }
 }
