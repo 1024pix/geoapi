@@ -1,35 +1,37 @@
 // fetches and converts maxmind lite databases
 
-'use strict';
-
 var user_agent = 'Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/39.0.2171.36 Safari/537.36';
 
-var fs = require('fs');
-var http = require('http');
-var https = require('https');
-var path = require('path');
-var url = require('url');
-var zlib = require('zlib');
+import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
+import path from 'node:path';
+import url from 'node:url';
+import zlib from 'node:zlib';
 
-fs.existsSync = fs.existsSync || path.existsSync;
+import async from 'async';
+import chalk from 'chalk';
+import dotenv from 'dotenv';
+import iconv from 'iconv-lite';
+import ipAddress from 'ip-address';
+import lazy from 'lazy';
+import rimrafModule from 'rimraf';
+import yauzl from 'yauzl';
+import utils from 'geoip-lite/lib/utils.js';
 
-var async = require('async');
-var chalk = require('chalk');
-var iconv = require('iconv-lite');
-var lazy = require('lazy');
-var rimraf = require('rimraf').sync;
-var yauzl = require('yauzl');
-var utils = require('../node_modules/geoip-lite/lib/utils');
-var Address6 = require('ip-address').Address6;
-var Address4 = require('ip-address').Address4;
+var rimraf = rimrafModule.sync;
+var Address6 = ipAddress.Address6;
+var Address4 = ipAddress.Address4;
+var __dirname = path.dirname(url.fileURLToPath(import.meta.url));
+
+// Load MAX_MIND_ACCOUNT_ID and MAX_MIND_LICENSE_KEY from a local .env file, if there is one.
+dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 
 var args = process.argv.slice(2);
-var license_key = args.find(function (arg) {
-  return arg.match(/^license_key=[a-zA-Z0-9]+/) !== null;
-});
-if (typeof license_key === 'undefined' && typeof process.env.LICENSE_KEY !== 'undefined') {
-  license_key = 'license_key=' + process.env.LICENSE_KEY;
-}
+var accountId = process.env.MAX_MIND_ACCOUNT_ID;
+var licenseKey = process.env.MAX_MIND_LICENSE_KEY;
+var downloadHost = 'download.maxmind.com';
+var maxRedirects = 5;
 var geodatadir = args.find(function (arg) {
   return arg.match(/^geodatadir=[\w./]+/) !== null;
 });
@@ -50,8 +52,8 @@ var cityLookup = {};
 var databases = [
   {
     type: 'country',
-    url: 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-Country-CSV&suffix=zip&' + license_key,
-    checksum: 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-Country-CSV&suffix=zip.sha256&' + license_key,
+    url: 'https://' + downloadHost + '/geoip/databases/GeoLite2-Country-CSV/download?suffix=zip',
+    checksum: 'https://' + downloadHost + '/geoip/databases/GeoLite2-Country-CSV/download?suffix=zip.sha256',
     fileName: 'GeoLite2-Country-CSV.zip',
     src: [
       'GeoLite2-Country-Locations-en.csv',
@@ -120,23 +122,71 @@ function CSVtoArray(text) {
   return a;
 }
 
+// https-proxy-agent is optional: it is only loaded when a proxy is configured.
+var proxyAgent;
+if (process.env.http_proxy || process.env.https_proxy) {
+  try {
+    var HttpsProxyAgent = (await import('https-proxy-agent')).default;
+    proxyAgent = new HttpsProxyAgent(process.env.http_proxy || process.env.https_proxy);
+  } catch (e) {
+    console.error("Install https-proxy-agent to use an HTTP/HTTPS proxy");
+    process.exit(-1);
+  }
+}
+
 function getHTTPOptions(downloadUrl) {
   var options = url.parse(downloadUrl);
   options.headers = {
     'User-Agent': user_agent
   };
 
-  if (process.env.http_proxy || process.env.https_proxy) {
-    try {
-      var HttpsProxyAgent = require('https-proxy-agent');
-      options.agent = new HttpsProxyAgent(process.env.http_proxy || process.env.https_proxy);
-    } catch (e) {
-      console.error("Install https-proxy-agent to use an HTTP/HTTPS proxy");
-      process.exit(-1);
-    }
+  // MaxMind authenticates downloads with Basic Authentication (account ID and license key).
+  // The credentials are only sent to MaxMind, never to the host a download is redirected to.
+  if (options.hostname === downloadHost) {
+    options.headers.Authorization = 'Basic ' + Buffer.from(accountId + ':' + licenseKey).toString('base64');
+  }
+
+  if (proxyAgent) {
+    options.agent = proxyAgent;
   }
 
   return options;
+}
+
+// MaxMind redirects every download to a presigned URL on another host, so redirects must be followed.
+function httpGet(downloadUrl, onResponse, redirectsLeft) {
+  if (typeof redirectsLeft === 'undefined') {
+    redirectsLeft = maxRedirects;
+  }
+
+  var request = https.get(getHTTPOptions(downloadUrl), function (response) {
+    var status = response.statusCode;
+    var isRedirect = [301, 302, 303, 307, 308].indexOf(status) !== -1;
+
+    if (isRedirect && response.headers.location) {
+      response.resume();
+      if (redirectsLeft === 0) {
+        failDownload('Too many redirects');
+      }
+      return httpGet(url.resolve(downloadUrl, response.headers.location), onResponse, redirectsLeft - 1);
+    }
+
+    if (status !== 200) {
+      failDownload('HTTP Request Failed [' + status + ' ' + http.STATUS_CODES[status] + ']');
+    }
+
+    onResponse(response);
+  });
+
+  request.on('error', function (err) {
+    failDownload(err.message);
+  });
+}
+
+// A failed download must fail the install, otherwise the application is deployed with outdated data.
+function failDownload(message) {
+  console.log(chalk.red('ERROR') + ': ' + message);
+  process.exit(1);
 }
 
 function check(database, cb) {
@@ -162,14 +212,6 @@ function check(database, cb) {
     console.log('Checking ', database.fileName);
 
     function onResponse(response) {
-      var status = response.statusCode;
-
-      if (status !== 200) {
-        console.log(chalk.red('ERROR') + ': HTTP Request Failed [%d %s]', status, http.STATUS_CODES[status]);
-        client.abort();
-        process.exit();
-      }
-
       var str = "";
       response.on("data", function (chunk) {
         str += chunk;
@@ -187,14 +229,13 @@ function check(database, cb) {
         } else {
           console.log(chalk.red('ERROR') + ': Could not retrieve checksum for', database.type, chalk.red('Aborting'));
           console.log('Run with "force" to update without checksum');
-          client.abort();
-          process.exit();
+          process.exit(1);
         }
         cb(null, database);
       });
     }
 
-    var client = https.get(getHTTPOptions(checksumUrl), onResponse);
+    httpGet(checksumUrl, onResponse);
   });
 }
 
@@ -221,14 +262,6 @@ function fetch(database, cb) {
   console.log('Fetching ', fileName);
 
   function onResponse(response) {
-    var status = response.statusCode;
-
-    if (status !== 200) {
-      console.log(chalk.red('ERROR') + ': HTTP Request Failed [%d %s]', status, http.STATUS_CODES[status]);
-      client.abort();
-      process.exit();
-    }
-
     var tmpFilePipe;
     var tmpFileStream = fs.createWriteStream(tmpFile);
 
@@ -246,7 +279,7 @@ function fetch(database, cb) {
 
   mkdir(tmpFile);
 
-  var client = https.get(getHTTPOptions(downloadUrl), onResponse);
+  httpGet(downloadUrl, onResponse);
 
   process.stdout.write('Retrieving ' + fileName + ' ...');
 }
@@ -619,8 +652,8 @@ function updateChecksum(database, cb) {
   });
 }
 
-if (!license_key) {
-  console.log(chalk.red('ERROR') + ': Missing license_key');
+if (!accountId || !licenseKey) {
+  console.log(chalk.red('ERROR') + ': Missing MAX_MIND_ACCOUNT_ID or MAX_MIND_LICENSE_KEY');
   process.exit(1);
 }
 

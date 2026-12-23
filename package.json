@@ -16,7 +16,7 @@
     "postinstall": "npm run update-geoip-lite-db && rm node_modules/geoip-lite/data/geoip-city* && npm run build",
     "start": "pm2-runtime start ecosystem.config.js",
     "test": "mocha --exit --require @babel/register --recursive './src/**/*.spec.js'",
-    "update-geoip-lite-db": "node scripts/geoip-lite-update-db.js license_key=$MAX_MIND_API_KEY"
+    "update-geoip-lite-db": "node scripts/geoip-lite-update-db.mjs"
   },
   "devDependencies": {
     "@babel/register": "7.29.17",
@@ -33,6 +33,7 @@
     "chalk": "4.1.2",
     "core-js": "3.4.7",
     "cors": "2.8.5",
+    "dotenv": "16.6.1",
     "express": "4.17.1",
     "geoip-lite": "1.4.7",
     "gulp": "4.0.2",
