@@ -19,15 +19,15 @@
     "update-geoip-lite-db": "node scripts/geoip-lite-update-db.js license_key=$MAX_MIND_API_KEY"
   },
   "devDependencies": {
-    "@babel/register": "7.7.4",
+    "@babel/register": "7.29.17",
     "mocha": "5.2.0",
     "prettier": "^2.8.8",
     "request": "2.88.2",
     "request-promise-native": "1.0.9"
   },
   "dependencies": {
-    "@babel/core": "7.7.4",
-    "@babel/preset-env": "7.7.4",
+    "@babel/core": "7.29.20",
+    "@babel/preset-env": "7.29.20",
     "async": "2.6.4",
     "bunyan": "1.8.12",
     "chalk": "4.1.2",
