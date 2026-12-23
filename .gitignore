@@ -4,8 +4,8 @@
 # NODE
 /node_modules
 
-# BUILD
-/dist
+# GEOLOCATION DATABASE (downloaded by npm run build)
+/data
 
 # IDE
 **/.fleet
@@ -16,3 +16,7 @@
 
 # ENV
 **/.env
+
+# CLAUDE CODE
+CLAUDE.md
+.claude/

@@ -1,0 +1,7 @@
+{
+  "spec": ["tests/**/*_test.ts"],
+  "extension": ["ts"],
+  "recursive": true,
+  "exit": true,
+  "timeout": 5000
+}

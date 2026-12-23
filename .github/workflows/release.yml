@@ -1,12 +1,11 @@
 name: release
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: write
   pull-requests: write # necessary for writing comment on PR
-
 
 jobs:
   release:
@@ -18,11 +17,11 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version-file: 'package.json'
+          node-version-file: package.json
 
       - uses: 1024pix/pix-actions/release@44ba0bb3203afb06ac7236c7ada6d46df4df22e8 # main
         id: semantic
         with:
-          changelogTitle: "# Pix GeoAPI Changelog"
+          changelogTitle: '# Pix GeoAPI Changelog'
         env:
           GITHUB_TOKEN: ${{ secrets.PIX_SERVICE_ACTIONS_TOKEN }}
